@@ -34,7 +34,7 @@ def _tag_values(value: object) -> list[object]:
 
 
 def _date_observations(media_file: FileType | None) -> list[DateObservation]:
-    if not media_file or not media_file.tags:
+    if media_file is None or not media_file.tags:
         return []
     observations: list[DateObservation] = []
     for tag in _DATE_TAGS:
@@ -42,7 +42,9 @@ def _date_observations(media_file: FileType | None) -> list[DateObservation]:
             if tag in media_file.tags:
                 for value in _tag_values(media_file.tags[tag]):
                     observations.append(parse_date_observation(tag, value))
-        except (KeyError, IndexError, TypeError):
+        except (KeyError, IndexError, TypeError, ValueError):
+            # Vorbis comments (FLAC, Ogg, Opus) raise ValueError for a non-ASCII
+            # key such as "©day" instead of reporting that it is absent.
             continue
     return observations
 
@@ -81,13 +83,17 @@ def extract_metadata(filepath: str | Path) -> dict[str, Any]:
 
     try:
         media_file = MutagenFile(path, easy=False)
-        if media_file:
+        # Compare with None: a Mutagen file that has no tags is falsy.
+        if media_file is None:
+            metadata["error"] = "Not a recognized media format"
+        else:
             info = media_file.info
             metadata.update(
                 {
-                    "duration_seconds": info.length,
-                    "sample_rate_hz": info.sample_rate,
-                    "channels": info.channels,
+                    "duration_seconds": getattr(info, "length", None),
+                    # Opus and some other formats do not report every field.
+                    "sample_rate_hz": getattr(info, "sample_rate", None),
+                    "channels": getattr(info, "channels", None),
                     "bitrate_bps": getattr(info, "bitrate", 0),
                     "format": media_file.__class__.__name__,
                 }

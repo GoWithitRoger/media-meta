@@ -104,10 +104,11 @@ class SegmentProvenance:
             raise ValueError("source_scan_run_id and source_object_id must be provided together")
         if self.source_end_sample <= self.source_start_sample:
             raise ValueError("source_end_sample must be greater than source_start_sample")
-        if isinstance(self.source_sample_rate_hz, bool) or not isinstance(
-            self.source_sample_rate_hz, (int, float)
-        ) or not math.isfinite(float(self.source_sample_rate_hz)) or (
-            self.source_sample_rate_hz <= 0
+        if (
+            isinstance(self.source_sample_rate_hz, bool)
+            or not isinstance(self.source_sample_rate_hz, (int, float))
+            or not math.isfinite(float(self.source_sample_rate_hz))
+            or (self.source_sample_rate_hz <= 0)
         ):
             raise ValueError("source_sample_rate_hz must be positive")
         if self.parent_duration_samples <= 0:
