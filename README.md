@@ -37,6 +37,12 @@ Recording dates in media files are unreliable. Some files hold only a year, many
 
 Tags are read with [Mutagen](https://mutagen.readthedocs.io/).
 
+## How it differs from ExifTool, MediaInfo, and ffprobe
+
+Those tools read far more formats and print the tags they find. Working out which tag is the recording date, how precise it is, and whether its timezone is known is left to you. Media Meta does that one step. It gives a single answer with the evidence behind it, or says it doesn't know, so a program sorting hundreds of recordings doesn't mistake a download date for a recording date.
+
+If you want every tag in a file, use ExifTool.
+
 ## Install
 
 With [uv](https://docs.astral.sh/uv/), as a command:
