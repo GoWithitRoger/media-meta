@@ -1,67 +1,85 @@
 # Media Meta
 
-`media-meta` extracts technical metadata and embedded recording-date evidence from media files
-using [Mutagen](https://mutagen.readthedocs.io/). Date observations retain their source tag,
-raw value, precision, and timezone semantics.
+A small Python library and command-line tool that reads technical details from an audio or video file and reports when it was probably recorded, along with the evidence for that date.
 
-Embedded dates are evidence, not automatically authoritative. If no embedded date is parseable,
-`recorded_on` is `None` and one low-confidence filesystem timestamp is exposed separately as
-`filesystem_time_candidate`.
+```console
+$ media-meta interview.m4a
+{
+    "filename": "interview.m4a",
+    "recorded_on": "2024-05-10T14:22:00",
+    "recorded_on_source": "tag",
+    "recorded_on_observation": {
+        "tag_key": "©day",
+        "raw_value": "2024-05-10T14:22:00",
+        "timezone_status": "naive",
+        "date_precision": "second",
+        "confidence": "medium",
+        ...
+    },
+    "duration_seconds": 1.0448979591836736,
+    "format": "MP4",
+    ...
+}
+```
+
+Here the file carries a date and time but no timezone, so the result says `naive` instead of assuming one. The output is shortened; the real command prints every field.
+
+## The problem
+
+Recording dates in media files are unreliable. Some files hold only a year, many leave out the timezone, and many have no date at all. A common shortcut is to fall back to the file's own timestamp, but copying or downloading a file can change that, and the result looks just as trustworthy as a real recording date.
+
+## What it does
+
+- Keeps every date tag it finds, with the tag name, original text, precision (year, month, day, minute, or second), and timezone status.
+- Leaves `recorded_on` empty when no embedded date can be read. The file's timestamp is reported separately, as a low-confidence `filesystem_time_candidate`.
+- Reports duration, format, sample rate, channels, and bitrate where the format provides them.
+- For clips cut from a longer MP4 or M4A recording, stores and reads back where the clip came from (`SegmentProvenance`). Each write goes to a temporary copy and is checked before it replaces the original.
+
+Tags are read with [Mutagen](https://mutagen.readthedocs.io/).
 
 ## Install
 
-Install the command-line tool with [uv](https://docs.astral.sh/uv/):
+With [uv](https://docs.astral.sh/uv/), as a command:
 
 ```bash
 uv tool install git+https://github.com/GoWithitRoger/media-meta.git
 ```
 
-To add the library to a uv-managed project:
+Or as a library in a uv project:
 
 ```bash
 uv add git+https://github.com/GoWithitRoger/media-meta.git
 ```
 
-For development:
+```python
+from media_meta import extract_metadata
+
+metadata = extract_metadata("interview.m4a")
+print(metadata["recorded_on"], metadata["recorded_on_source"])
+```
+
+## Limits
+
+- Dates are read from ID3 tags (MP3), MP4/M4A tags, and Vorbis comments (FLAC, Ogg, Opus). Dates stored in WAV `INFO` or Broadcast WAV chunks, and the creation time in MP4 and QuickTime file headers, are not read yet.
+- A date tag can hold a release date instead of a recording date. Check `tag_key` before relying on it.
+- Re-encoding or remuxing a clip can remove its `SegmentProvenance`, so write it last.
+
+## Development
 
 ```bash
 git clone https://github.com/GoWithitRoger/media-meta.git
 cd media-meta
 uv sync --all-extras --locked
-```
-
-## Usage
-
-### Python
-
-```python
-from media_meta import extract_metadata
-
-metadata = extract_metadata("/path/to/audio.wav")
-print(metadata["recorded_on"])
-print(metadata["duration_seconds"])
-```
-
-For MP4/M4A files, the package can read and embed caller-supplied `SegmentProvenance`; it validates
-the values but does not calculate recording times or infer source ranges. Provenance uses MP4
-freeform atoms because modern `mdta` mappings are not supported by the current Mutagen integration.
-Remuxing may strip these tags, so write them after the final remux.
-
-### Command line
-
-```bash
-media-meta /path/to/audio.wav
-```
-
-The command prints the extracted metadata as JSON.
-
-## Development
-
-```bash
 uv run ruff check .
 uv run ty check
 uv run pytest
 ```
+
+Some tests generate short audio files with `ffmpeg` and are skipped if it is not installed.
+
+## About
+
+I built this as a helper for my own audio projects. I decided how it should treat uncertain dates and directed AI coding agents to write the code and tests.
 
 ## License
 

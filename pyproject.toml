@@ -1,7 +1,7 @@
 [project]
 name = "media-meta"
 version = "0.2.0"
-description = "A utility to extract metadata from media files."
+description = "Read technical metadata and recording-date evidence from audio and video files."
 license = "MIT"
 readme = "README.md"
 authors = [
@@ -29,7 +29,6 @@ dev = [
     "ruff",
     "ty",
     "pytest",
-    "pytest-asyncio",
 ]
 
 [tool.ruff]

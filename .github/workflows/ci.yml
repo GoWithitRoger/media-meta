@@ -24,7 +24,12 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Tests that build real audio files skip themselves when ffmpeg is missing.
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install --yes ffmpeg
+
       - run: uv sync --all-extras --locked
       - run: uv run ruff check .
+      - run: uv run ruff format --check .
       - run: uv run ty check
       - run: uv run pytest
